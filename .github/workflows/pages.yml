@@ -1,0 +1,163 @@
+# Deploy the website to GitHub Pages, baking the latest DMG release metadata into the static HTML and release.json.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  # Not on release: that runs on the tag, and the github-pages environment only takes deployments from main.
+  # scripts/publish.sh in the source repository starts this after each release.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bake latest release metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p _site
+          cp -R index.html styles.css app.js release.json .nojekyll assets _site/
+          if ! releases_json="$(gh api "repos/$REPO/releases?per_page=100" 2>/dev/null)"; then
+            exit 0
+          fi
+          RELEASES_JSON="$releases_json" python3 - <<'PY'
+          import html
+          import json
+          import os
+          import re
+
+          repo = os.environ["REPO"]
+          releases = json.loads(os.environ.get("RELEASES_JSON", "[]"))
+          if not isinstance(releases, list):
+              raise SystemExit(0)
+
+          def pick_dmg(assets):
+              for asset in assets or []:
+                  name = asset.get("name") or ""
+                  if name.lower().endswith(".dmg"):
+                      return asset
+              return None
+
+          published = [r for r in releases if isinstance(r, dict) and not r.get("draft") and pick_dmg(r.get("assets"))]
+          published.sort(key=lambda r: r.get("published_at") or "", reverse=True)
+          if not published:
+              raise SystemExit(0)
+
+          latest_overall = published[0]
+          latest_stable = next((r for r in published if not r.get("prerelease")), None)
+          chosen = latest_stable or latest_overall
+          dmg = pick_dmg(chosen["assets"])
+
+          newer_beta = None
+          if (
+              latest_stable
+              and latest_overall.get("prerelease")
+              and latest_overall.get("tag_name") != latest_stable.get("tag_name")
+              and (latest_overall.get("published_at") or "") > (latest_stable.get("published_at") or "")
+          ):
+              beta_dmg = pick_dmg(latest_overall["assets"])
+              if beta_dmg:
+                  newer_beta = {
+                      "tag": latest_overall["tag_name"],
+                      "downloadUrl": beta_dmg["browser_download_url"],
+                      "releaseUrl": latest_overall["html_url"],
+                  }
+
+          is_beta = bool(chosen.get("prerelease"))
+          channel_key = "beta" if is_beta else "release"
+          channel_label = "Beta" if is_beta else "Release"
+          size_bytes = int(dmg.get("size") or 0)
+          size_label = f"{size_bytes / (1024 * 1024):.1f} MB DMG" if size_bytes > 0 else "DMG"
+
+          manifest = {
+              "repository": repo,
+              "primary": {
+                  "tag": chosen["tag_name"],
+                  "channel": channel_key,
+                  "prerelease": is_beta,
+                  "assetName": dmg["name"],
+                  "downloadUrl": dmg["browser_download_url"],
+                  "releaseUrl": chosen["html_url"],
+                  "sizeBytes": size_bytes,
+                  "publishedAt": chosen.get("published_at"),
+              },
+              "newerBeta": newer_beta,
+          }
+          with open("_site/release.json", "w", encoding="utf-8") as fh:
+              json.dump(manifest, fh, indent=2)
+              fh.write("\n")
+
+          with open("_site/index.html", "r", encoding="utf-8") as fh:
+              page = fh.read()
+
+          dl_url = html.escape(dmg["browser_download_url"], quote=True)
+          rel_url = html.escape(chosen["html_url"], quote=True)
+          tag_esc = html.escape(chosen["tag_name"])
+
+          page = re.sub(
+              r'(<a\b[^>]*class="[^"]*\bjs-download-link\b[^"]*"[^>]*href=")[^"]*(")',
+              rf"\g<1>{dl_url}\g<2>",
+              page,
+              flags=re.S,
+          )
+          page = re.sub(
+              r'(<a\b[^>]*class="[^"]*\bjs-release-link\b[^"]*"[^>]*href=")[^"]*(")',
+              rf"\g<1>{rel_url}\g<2>",
+              page,
+              flags=re.S,
+          )
+          page = re.sub(
+              r'(<span\b[^>]*class="[^"]*\bjs-channel-pill\b[^"]*"[^>]*data-channel=")[^"]*("[^>]*>)[^<]*(</span>)',
+              rf"\g<1>{channel_key}\g<2>{channel_label}\g<3>",
+              page,
+              flags=re.S,
+          )
+          page = re.sub(
+              r'(<span\b[^>]*class="[^"]*\bjs-version-tag\b[^"]*"[^>]*>)[^<]*(</span>)',
+              rf"\g<1>{tag_esc}\g<2>",
+              page,
+              flags=re.S,
+          )
+          page = re.sub(
+              r'(<span\b[^>]*class="[^"]*\bjs-asset-size\b[^"]*"[^>]*>)[^<]*(</span>)',
+              rf"\g<1>{size_label}\g<2>",
+              page,
+              flags=re.S,
+          )
+
+          if newer_beta:
+              beta_url = html.escape(newer_beta["downloadUrl"], quote=True)
+              beta_tag = html.escape(newer_beta["tag"])
+              page = page.replace('id="newer-beta-note" hidden>', 'id="newer-beta-note">')
+              page = re.sub(r'(id="newer-beta-link" href=")[^"]*', rf"\g<1>{beta_url}", page)
+              page = re.sub(r'(id="newer-beta-tag">)[^<]*', rf"\g<1>{beta_tag} Beta (DMG)", page)
+
+          with open("_site/index.html", "w", encoding="utf-8") as fh:
+              fh.write(page)
+          PY
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

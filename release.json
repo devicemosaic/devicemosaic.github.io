@@ -1,0 +1,14 @@
+{
+  "repository": "devicemosaic/devicemosaic.github.io",
+  "primary": {
+    "tag": "v0.2.0",
+    "channel": "beta",
+    "prerelease": true,
+    "assetName": "DeviceMosaic-0.2.0-beta.dmg",
+    "downloadUrl": "https://github.com/devicemosaic/devicemosaic.github.io/releases/download/v0.2.0/DeviceMosaic-0.2.0-beta.dmg",
+    "releaseUrl": "https://github.com/devicemosaic/devicemosaic.github.io/releases/tag/v0.2.0",
+    "sizeBytes": 4020675,
+    "publishedAt": "2026-12-31T12:03:17Z"
+  },
+  "newerBeta": null
+}
