@@ -111,43 +111,34 @@ jobs:
           rel_url = html.escape(chosen["html_url"], quote=True)
           tag_esc = html.escape(chosen["tag_name"])
 
-          page = re.sub(
-              r'(<a\b[^>]*class="[^"]*\bjs-download-link\b[^"]*"[^>]*href=")[^"]*(")',
-              rf"\g<1>{dl_url}\g<2>",
-              page,
-              flags=re.S,
-          )
-          page = re.sub(
-              r'(<a\b[^>]*class="[^"]*\bjs-release-link\b[^"]*"[^>]*href=")[^"]*(")',
-              rf"\g<1>{rel_url}\g<2>",
-              page,
-              flags=re.S,
-          )
-          page = re.sub(
-              r'(<span\b[^>]*class="[^"]*\bjs-channel-pill\b[^"]*"[^>]*data-channel=")[^"]*("[^>]*>)[^<]*(</span>)',
-              rf"\g<1>{channel_key}\g<2>{channel_label}\g<3>",
-              page,
-              flags=re.S,
-          )
-          page = re.sub(
-              r'(<span\b[^>]*class="[^"]*\bjs-version-tag\b[^"]*"[^>]*>)[^<]*(</span>)',
-              rf"\g<1>{tag_esc}\g<2>",
-              page,
-              flags=re.S,
-          )
-          page = re.sub(
-              r'(<span\b[^>]*class="[^"]*\bjs-asset-size\b[^"]*"[^>]*>)[^<]*(</span>)',
-              rf"\g<1>{size_label}\g<2>",
-              page,
-              flags=re.S,
-          )
+          # Finds elements by class or id, however the page is formatted, and stops when one is missing.
+          def update(mark, attributes=None, text=None):
+              global page
 
+              def change(match):
+                  tag, inside, end = match.group(1), match.group(3), match.group(4)
+                  for name, value in (attributes or {}).items():
+                      tag, found = re.subn(rf'(\s{name}=")[^"]*', lambda m: m.group(1) + value, tag)
+                      if not found:
+                          raise SystemExit(f"{mark} has no {name}")
+                  return tag + (inside if text is None else text) + end
+
+              pattern = rf'(<(a|span)\b(?=[^>]*\s(?:class|id)="[^"]*(?<![\w-]){mark}(?![\w-])[^"]*")[^>]*>)(.*?)(</\2\s*>)'
+              page, count = re.subn(pattern, change, page, flags=re.S)
+              if not count:
+                  raise SystemExit(f"{mark} is not in index.html")
+
+          update("js-download-link", {"href": dl_url})
+          update("js-release-link", {"href": rel_url})
+          update("js-channel-pill", {"data-channel": channel_key}, channel_label)
+          update("js-version-tag", text=tag_esc)
+          update("js-asset-size", text=size_label)
           if newer_beta:
-              beta_url = html.escape(newer_beta["downloadUrl"], quote=True)
-              beta_tag = html.escape(newer_beta["tag"])
-              page = page.replace('id="newer-beta-note" hidden>', 'id="newer-beta-note">')
-              page = re.sub(r'(id="newer-beta-link" href=")[^"]*', rf"\g<1>{beta_url}", page)
-              page = re.sub(r'(id="newer-beta-tag">)[^<]*', rf"\g<1>{beta_tag} Beta (DMG)", page)
+              update("newer-beta-link", {"href": html.escape(newer_beta["downloadUrl"], quote=True)})
+              update("newer-beta-tag", text=html.escape(newer_beta["tag"]) + " Beta (DMG)")
+              page, count = re.subn(r'(<p\b[^>]*id="newer-beta-note"[^>]*?)\s+hidden(?=[\s>])', r"\1", page)
+              if not count:
+                  raise SystemExit("newer-beta-note is not in index.html")
 
           with open("_site/index.html", "w", encoding="utf-8") as fh:
               fh.write(page)
