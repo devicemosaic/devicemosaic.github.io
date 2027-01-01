@@ -177,6 +177,45 @@
     });
   }
 
+  function setupTheme() {
+    const button = document.querySelector(".theme-toggle");
+    if (!button) return;
+
+    const names = { system: "System", light: "Light", dark: "Dark" };
+    const order = Object.keys(names);
+    // A source's media query only sees the computer, so a picked Theme overrides it.
+    const darkShots = { system: "(prefers-color-scheme: dark)", light: "not all", dark: "all" };
+
+    function apply(choice) {
+      if (choice === "system") {
+        delete document.documentElement.dataset.theme;
+      } else {
+        document.documentElement.dataset.theme = choice;
+      }
+      document.querySelectorAll(".js-dark-shot").forEach((source) => {
+        source.media = darkShots[choice];
+      });
+      button.dataset.choice = choice;
+      const next = order[(order.indexOf(choice) + 1) % order.length];
+      button.title = `Theme: ${names[choice]}`;
+      button.setAttribute("aria-label", `Theme: ${names[choice]}. Switch to ${names[next]}.`);
+    }
+
+    button.addEventListener("click", () => {
+      const next = order[(order.indexOf(button.dataset.choice) + 1) % order.length];
+      apply(next);
+      try {
+        localStorage.setItem("theme", next);
+      } catch {
+        // Storage is blocked: the choice lasts until the page is left.
+      }
+    });
+
+    apply(document.documentElement.dataset.theme || "system");
+    button.hidden = false;
+  }
+
+  setupTheme();
   setupWorkspaceTabs();
   hydrateRelease();
 })();

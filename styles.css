@@ -1,31 +1,46 @@
 :root {
-  --bg-canvas: #ffffff;
-  --bg-rail: #f5f5f7;
-  --bg-elevated: #fbfbfd;
-  --ink-primary: #1d1d1f;
-  --ink-secondary: #515154;
-  --ink-muted: #5e5e63;
-  --hairline: #d1d1d6;
-  --hairline-soft: #e5e5ea;
-  --accent-blue: #0061d5;
-  --accent-blue-hover: #004fad;
+  --bg-canvas: light-dark(#ffffff, #1c1c1e);
+  --bg-rail: light-dark(#f5f5f7, #262628);
+  --bg-elevated: light-dark(#fbfbfd, #222224);
+  --ink-primary: light-dark(#1d1d1f, #f5f5f7);
+  --ink-secondary: light-dark(#515154, #c7c7cc);
+  --ink-muted: light-dark(#5e5e63, #a1a1a6);
+  --hairline: light-dark(#d1d1d6, #48484a);
+  --hairline-soft: light-dark(#e5e5ea, #38383a);
+  --accent-blue: light-dark(#0061d5, #4da3ff);
+  --accent-blue-hover: light-dark(#004fad, #7cbcff);
   --accent-blue-press: #003f8a;
-  --accent-blue-tint: rgba(0, 97, 213, 0.12);
-  --android-emerald: #146c43;
-  --android-emerald-bg: #e7f6ee;
-  --android-emerald-border: #a6dfc2;
-  --beta-ink: #7a3b00;
-  --beta-bg: #fff2df;
-  --beta-border: #eac184;
-  --release-ink: #0d5f3a;
-  --release-bg: #e7f7ef;
-  --release-border: #9fdcb9;
+  --button-blue: #0061d5;
+  --button-blue-hover: #004fad;
+  --bg-topbar: light-dark(rgba(255, 255, 255, 0.86), rgba(28, 28, 30, 0.86));
+  --bg-hover: light-dark(#ebebf0, #333336);
+  --hairline-hover: light-dark(#c2c2c9, #5a5a5e);
+  --bg-selected: light-dark(#ffffff, #48484a);
+  --accent-blue-tint: light-dark(rgba(0, 97, 213, 0.12), rgba(77, 163, 255, 0.18));
+  --android-emerald: light-dark(#146c43, #6fd6a4);
+  --android-emerald-bg: light-dark(#e7f6ee, #15301f);
+  --android-emerald-border: light-dark(#a6dfc2, #2b5c41);
+  --beta-ink: light-dark(#7a3b00, #ffc47a);
+  --beta-bg: light-dark(#fff2df, #3a2a12);
+  --beta-border: light-dark(#eac184, #6e5022);
+  --release-ink: light-dark(#0d5f3a, #7fe0b0);
+  --release-bg: light-dark(#e7f7ef, #13301f);
+  --release-border: light-dark(#9fdcb9, #2b5c41);
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --container-max: 1120px;
+  color-scheme: light dark;
+  scrollbar-color: light-dark(#b9b9c0, #55555a) var(--bg-rail);
+}
+
+/* The Theme follows the computer unless the visitor picks one. */
+:root[data-theme="light"] {
   color-scheme: light;
-  scrollbar-color: #b9b9c0 #f5f5f7;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 *,
@@ -106,7 +121,7 @@ kbd {
   left: 16px;
   top: -48px;
   background: var(--ink-primary);
-  color: #ffffff;
+  color: var(--bg-canvas);
   padding: 8px 14px;
   border-radius: 8px;
   font-weight: 600;
@@ -117,7 +132,7 @@ kbd {
 
 .skip-link:hover,
 .skip-link:focus {
-  color: #ffffff;
+  color: var(--bg-canvas);
 }
 
 .skip-link:focus {
@@ -136,7 +151,7 @@ kbd {
   top: 0;
   z-index: 100;
   height: 54px;
-  background: rgba(255, 255, 255, 0.86);
+  background: var(--bg-topbar);
   backdrop-filter: saturate(180%) blur(18px);
   -webkit-backdrop-filter: saturate(180%) blur(18px);
   border-bottom: 1px solid var(--hairline-soft);
@@ -209,8 +224,8 @@ kbd {
 }
 
 .topbar-cta:hover {
-  background: #ebebf0;
-  border-color: #c2c2c9;
+  background: var(--bg-hover);
+  border-color: var(--hairline-hover);
   color: var(--ink-primary);
 }
 
@@ -220,6 +235,45 @@ kbd {
   font-weight: 600;
   padding: 1px 7px;
   border-radius: 999px;
+}
+
+/* Theme button */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--bg-rail);
+  color: var(--ink-primary);
+  cursor: pointer;
+}
+
+.theme-toggle[hidden] {
+  display: none;
+}
+
+.theme-toggle:hover {
+  background: var(--bg-hover);
+  border-color: var(--hairline-hover);
+}
+
+.theme-toggle svg {
+  display: none;
+}
+
+.theme-toggle[data-choice="system"] .theme-icon-system,
+.theme-toggle[data-choice="light"] .theme-icon-light,
+.theme-toggle[data-choice="dark"] .theme-icon-dark {
+  display: block;
 }
 
 /* Hero & First Viewport */
@@ -280,7 +334,7 @@ kbd {
   min-height: 48px;
   padding: 12px 28px;
   border-radius: 999px;
-  background: var(--accent-blue);
+  background: var(--button-blue);
   color: #ffffff;
   font-size: 16px;
   font-weight: 600;
@@ -291,7 +345,7 @@ kbd {
 }
 
 .download-button:hover {
-  background: var(--accent-blue-hover);
+  background: var(--button-blue-hover);
   color: #ffffff;
   box-shadow: 0 8px 20px rgba(0, 102, 214, 0.28), 0 2px 4px rgba(0, 0, 0, 0.10);
 }
@@ -418,7 +472,7 @@ kbd {
 }
 
 .seg-btn.is-active {
-  background: var(--bg-canvas);
+  background: var(--bg-selected);
   color: var(--ink-primary);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
 }

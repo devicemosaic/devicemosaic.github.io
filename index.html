@@ -25,7 +25,17 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" href="./assets/favicon.png" />
     <link rel="apple-touch-icon" href="./assets/app-icon.png" />
+    <meta name="color-scheme" content="light dark" />
     <link rel="stylesheet" href="./styles.css" />
+    <script>
+      // Before the first paint, so that a picked Theme doesn't flash.
+      try {
+        const theme = localStorage.getItem("theme");
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -53,15 +63,62 @@
             >Releases</a
           >
         </nav>
-        <a
-          class="topbar-cta js-download-link"
-          href="https://github.com/devicemosaic/devicemosaic.github.io/releases/download/v0.2.0/DeviceMosaic-0.2.0-beta.dmg"
-        >
-          <span>Download</span>
-          <span class="topbar-channel js-channel-pill" data-channel="beta"
-            >Beta</span
+        <div class="topbar-actions">
+          <button type="button" class="theme-toggle" data-choice="system" hidden>
+              <svg
+                class="theme-icon-system"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="8" cy="8" r="5.5" />
+                <path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" />
+              </svg>
+              <svg
+                class="theme-icon-light"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="8" cy="8" r="3" />
+                <path
+                  d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"
+                />
+              </svg>
+              <svg
+                class="theme-icon-dark"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M13 9.5A5.5 5.5 0 0 1 6.500 3a5.5 5.5 0 1 0 6.5 6.5z" />
+              </svg>
+          </button>
+          <a
+            class="topbar-cta js-download-link"
+            href="https://github.com/devicemosaic/devicemosaic.github.io/releases/download/v0.2.0/DeviceMosaic-0.2.0-beta.dmg"
           >
-        </a>
+            <span>Download</span>
+            <span class="topbar-channel js-channel-pill" data-channel="beta"
+              >Beta</span
+            >
+          </a>
+        </div>
       </div>
     </header>
 
@@ -192,12 +249,19 @@
               class="showcase-panel is-active"
               data-panel="mixed"
             >
-              <img
-                src="./assets/workspace-mixed.webp"
-                width="2880"
-                height="1920"
-                alt="DeviceMosaic showing four live Devices: an iPad on the left, an iPhone 17 Pro Simulator top-right, a Pixel 9 Pro Emulator and a Galaxy A8 below it, and the Environment sidebar on the right."
-              />
+              <picture>
+                <source
+                  class="js-dark-shot"
+                  srcset="./assets/workspace-mixed-dark.webp"
+                  media="(prefers-color-scheme: dark)"
+                />
+                <img
+                  src="./assets/workspace-mixed.webp"
+                  width="2880"
+                  height="1920"
+                  alt="DeviceMosaic showing four live Devices: an iPad on the left, an iPhone 17 Pro Simulator top-right, a Pixel 9 Pro Emulator and a Galaxy A8 below it, and the Environment sidebar on the right."
+                />
+              </picture>
               <figcaption class="showcase-caption">
                 <span
                   ><strong>Four Devices, one window:</strong> an iPad Pro and a
@@ -218,13 +282,20 @@
               data-panel="dark"
               hidden
             >
-              <img
-                src="./assets/workspace-columns.webp"
-                width="2880"
-                height="1920"
-                loading="lazy"
-                alt="DeviceMosaic with an iPhone 17 Pro Simulator, a Pixel 9 Pro Emulator and an iPhone 16e Simulator in three columns, and the Environment sidebar set to All 3 Devices with Appearance on Dark."
-              />
+              <picture>
+                <source
+                  class="js-dark-shot"
+                  srcset="./assets/workspace-columns-dark.webp"
+                  media="(prefers-color-scheme: dark)"
+                />
+                <img
+                  src="./assets/workspace-columns.webp"
+                  width="2880"
+                  height="1920"
+                  loading="lazy"
+                  alt="DeviceMosaic with an iPhone 17 Pro Simulator, a Pixel 9 Pro Emulator and an iPhone 16e Simulator in three columns, and the Environment sidebar set to All 3 Devices with Appearance on Dark."
+                />
+              </picture>
               <figcaption class="showcase-caption">
                 <span
                   ><strong>All Devices:</strong> two Simulators and an Emulator
@@ -245,13 +316,20 @@
               data-panel="info"
               hidden
             >
-              <img
-                src="./assets/workspace-device-info.webp"
-                width="2880"
-                height="1920"
-                loading="lazy"
-                alt="DeviceMosaic with four live Devices and the Device Info sidebar, which lists the iPhone 17 Pro’s model, system, display and Tile slot above a list of Tiles to swap with."
-              />
+              <picture>
+                <source
+                  class="js-dark-shot"
+                  srcset="./assets/workspace-device-info-dark.webp"
+                  media="(prefers-color-scheme: dark)"
+                />
+                <img
+                  src="./assets/workspace-device-info.webp"
+                  width="2880"
+                  height="1920"
+                  loading="lazy"
+                  alt="DeviceMosaic with four live Devices and the Device Info sidebar, which lists the iPhone 17 Pro’s model, system, display and Tile slot above a list of Tiles to swap with."
+                />
+              </picture>
               <figcaption class="showcase-caption">
                 <span
                   ><strong>Device Info:</strong> the Focused Device’s model,
